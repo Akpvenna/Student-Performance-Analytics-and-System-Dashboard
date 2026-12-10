@@ -6,7 +6,10 @@ import SQLite_Database as m3
 
 # PAGE CONFIGURATION & LAYOUT
 st.set_page_config(page_title="Student Performance Analytics and Management System", layout="wide")
-st.title("Student Performance Analytics and Management System")
+st.markdown(
+    "<h1 style='font-size: 2.8rem; margin-bottom: 0;'>Student Performance Analytics and Management System</h1>",
+    unsafe_allow_html=True
+)
 st.caption("StudentPerformanceFactors.csv")
 
 
@@ -20,9 +23,7 @@ except FileNotFoundError:
     st.stop()
 
 
-# ==========================================
 # MODULE NAVIGATION TABS
-# ==========================================
 tab_mod1, tab_mod2, tab_mod3 = st.tabs([
     "NumPy & Pandas Analysis",
     "Data Exploration & Visualization",
@@ -30,9 +31,7 @@ tab_mod1, tab_mod2, tab_mod3 = st.tabs([
 ])
 
 
-# ==========================================
 # MODULE 1: NUMPY & PANDAS ANALYSIS
-# ==========================================
 with tab_mod1:
     st.header("Data Loading, Cleaning & NumPy Statistics")
 
@@ -70,26 +69,43 @@ with tab_mod1:
     )
 
 
-# ==========================================
 # MODULE 2: DATA EXPLORATION & VISUALIZATION
-# ==========================================
 with tab_mod2:
-    st.header("Data Explaoration and Visualization")
+    st.header("Data Exploration and Visualization")
 
     # --- SIDEBAR FILTERS ---
-    st.sidebar.title("Filter Options")
+    st.sidebar.title("Dashboard Controls")
+    st.sidebar.divider()
 
     gender_opts = sorted(df_clean["Gender"].unique())
-    selected_gender = st.sidebar.multiselect("Select Gender:", options=gender_opts, default=gender_opts)
+    selected_gender_opt = st.sidebar.radio(
+        "Gender:",
+        options=["All"] + gender_opts,
+        horizontal=True
+    )
+    selected_gender = gender_opts if selected_gender_opt == "All" else [selected_gender_opt]
 
-    parent_opts = sorted(df_clean["Parental_Involvement"].unique())
-    selected_parent = st.sidebar.multiselect("Parental Involvement:", options=parent_opts, default=parent_opts)
+    with st.sidebar.expander("Student Environment Filters", expanded=True):
+        level_order = ["Low", "Medium", "High"]
 
-    resource_opts = sorted(df_clean["Access_to_Resources"].unique())
-    selected_resources = st.sidebar.multiselect("Access to Resources:", options=resource_opts, default=resource_opts)
+        selected_parent = st.segmented_control(
+            "Parental Involvement:",
+            options=level_order,
+            default=level_order,
+            selection_mode="multi"
+        )
 
-    motivation_opts = sorted(df_clean["Motivation_Level"].unique())
-    selected_motivation = st.sidebar.multiselect("Motivation Level:", options=motivation_opts, default=motivation_opts)
+        selected_resources = st.multiselect(
+            "Access to Resources:",
+            options=level_order,
+            default=level_order
+        )
+
+        motivation_choice = st.selectbox(
+            "Motivation Level:",
+            options=["All"] + level_order
+        )
+        selected_motivation = level_order if motivation_choice == "All" else [motivation_choice]
 
     # Apply filters
     filtered_df = df_clean[
@@ -98,6 +114,9 @@ with tab_mod2:
         (df_clean["Access_to_Resources"].isin(selected_resources)) &
         (df_clean["Motivation_Level"].isin(selected_motivation))
     ]
+
+    st.sidebar.divider()
+    st.sidebar.metric("Active Filtered Records", f"{len(filtered_df)} / {len(df_clean)}")
 
     # --- 1. OVERALL STUDENT STATISTICS ---
     st.subheader("1. Overall Student Statistics")
@@ -205,9 +224,7 @@ with tab_mod2:
         )
 
 
-# ==========================================
 # MODULE 3: DATABASE PROGRAMMING & GUI
-# ==========================================
 with tab_mod3:
     st.header("Student Records Management (SQLite)")
 
@@ -227,7 +244,7 @@ with tab_mod3:
 
     st.markdown("---")
 
-    # --- 2. CRUD OPERATIONS (CREATE, UPDATE, DELETE) ---
+    # 2. CRUD OPERATIONS (CREATE, UPDATE, DELETE)
     col_c, col_u, col_d = st.columns(3)
 
     # CREATE
@@ -278,7 +295,7 @@ with tab_mod3:
 
     st.markdown("---")
 
-    # --- 3. READ / DISPLAY UPDATED STUDENT RECORDS ---
+    # 3. READ / DISPLAY UPDATED STUDENT RECORDS
     st.subheader("5. Student Records in SQLite Database (Latest First)")
     db_df = m3.fetch_all_students()
     st.write(f"**Total Records in Database:** {len(db_df)}")
